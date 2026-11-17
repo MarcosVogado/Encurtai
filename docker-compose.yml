@@ -63,7 +63,7 @@ services:
       context: .
       dockerfile: Dockerfile.api
       args:
-        APP_VERSION: ${IMAGE_TAG:-dev}
+        APP_VERSION: ${APP_VERSION:-0.0.0-dev}
     image: ${REGISTRY:-ghcr.io/marcosvogado}/encurtai-api:${IMAGE_TAG:-dev}
     restart: unless-stopped
     environment:
@@ -95,7 +95,7 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
-        APP_VERSION: ${IMAGE_TAG:-dev}
+        APP_VERSION: ${APP_VERSION:-0.0.0-dev}
     image: ${REGISTRY:-ghcr.io/marcosvogado}/encurtai-web:${IMAGE_TAG:-dev}
     restart: unless-stopped
     environment:
