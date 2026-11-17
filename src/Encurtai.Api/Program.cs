@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Caching.Distributed;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -119,6 +120,9 @@ var simularFalha = builder.Configuration.GetValue<bool>("Encurtai:SimularFalhaDe
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseRouting();
+// Deve envolver o ExceptionHandler para registrar o status HTTP final, inclusive 503.
+app.UseHttpMetrics();
 
 // Banco indisponível é 503, não 500.
 //
@@ -189,24 +193,20 @@ app.MapGet("/health/ready", async (IMongoDatabase db, CancellationToken ct) =>
     }
 });
 
+// Métricas Prometheus. Rota literal, sem parâmetros, não colide com /{codigo}.
+app.MapMetrics();
+
 // POST /encurtar  -> recebe { "url": "..." } e devolve o código + link curto.
 app.MapPost("/encurtar", (ShortenRequest req, UrlShortenerService svc, HttpContext ctx) =>
 {
     var resultado = svc.Shorten(req.Url);
     return resultado.Status switch
     {
-        ShortenStatus.Ok => Results.Ok(new ShortenResponse(
-            resultado.Code!,
-            ShortUrlBuilder.Build(
-                baseUrlConfigurada,
-                ctx.Request.Scheme,
-                ctx.Request.Host.ToString(),
-                resultado.Code!))),
+        ShortenStatus.Ok => Criado(resultado.Code!, baseUrlConfigurada, ctx),
 
-        ShortenStatus.InvalidUrl => Results.BadRequest(
-            new { erro = "URL inválida. Use http:// ou https://." }),
+        ShortenStatus.InvalidUrl => UrlInvalida(),
 
-        _ => Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
+        _ => FalhaGeracao()
     };
 });
 
@@ -214,8 +214,35 @@ app.MapPost("/encurtar", (ShortenRequest req, UrlShortenerService svc, HttpConte
 app.MapGet("/{codigo}", (string codigo, UrlShortenerService svc) =>
 {
     var url = svc.Resolve(codigo);
-    return url is null ? Results.NotFound() : Results.Redirect(url);
+    if (url is null)
+    {
+        AppMetrics.CodigoNaoEncontrado.Inc();
+        return Results.NotFound();
+    }
+
+    AppMetrics.Redirecionamentos.Inc();
+    return Results.Redirect(url);
 });
+
+IResult Criado(string codigo, string? baseUrl, HttpContext ctx)
+{
+    AppMetrics.LinksCriados.Inc();
+    return Results.Ok(new ShortenResponse(
+        codigo,
+        ShortUrlBuilder.Build(baseUrl, ctx.Request.Scheme, ctx.Request.Host.ToString(), codigo)));
+}
+
+IResult UrlInvalida()
+{
+    AppMetrics.UrlsInvalidas.Inc();
+    return Results.BadRequest(new { erro = "URL inválida. Use http:// ou https://." });
+}
+
+IResult FalhaGeracao()
+{
+    AppMetrics.FalhasGeracao.Inc();
+    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+}
 
 app.Run();
 
