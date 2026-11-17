@@ -1,0 +1,44 @@
+groups:
+  - name: encurtai
+    rules:
+      - alert: ApiForaDoAr
+        expr: up{job="encurtai-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API do Encurtaí fora do ar"
+
+      - alert: ApiNaoPronta
+        expr: probe_success{instance="http://api:8080/health/ready"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API do Encurtaí não está pronta"
+
+      - alert: TaxaDeErros5xxAlta
+        expr: |
+          sum(rate(http_requests_received_total{job="encurtai-api",code=~"5.."}[5m]))
+          / sum(rate(http_requests_received_total{job="encurtai-api"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taxa de respostas 5xx acima de 5%"
+
+      - alert: LatenciaP95Alta
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="encurtai-api"}[5m]))) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latência p95 da API acima de 500 ms"
+
+      - alert: MuitosCodigosInexistentes
+        expr: rate(encurtai_codigo_nao_encontrado_total[5m]) > 5
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "Muitos códigos curtos inexistentes estão sendo consultados"

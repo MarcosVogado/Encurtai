@@ -84,6 +84,11 @@ server {
         proxy_redirect off;
     }
 
+    # Métricas são acessíveis apenas pela rede interna da API.
+    location = /metrics {
+        return 404;
+    }
+
     # ---------------------------------------------------------------------
     # 3) Estáticos do Blazor
     # ---------------------------------------------------------------------
