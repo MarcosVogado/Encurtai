@@ -159,6 +159,59 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # ---------------------------------------------------------------------------
+  # SAST: análise estática do código C# com CodeQL. O resultado é publicado
+  # na área Security / Code scanning do repositório.
+  # ---------------------------------------------------------------------------
+  sast:
+    name: SAST (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: autobuild
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"
+
+  # ---------------------------------------------------------------------------
+  # Dependências NuGet: inclui transitivas e reprova o job quando o feed do
+  # NuGet reporta pacotes vulneráveis.
+  # ---------------------------------------------------------------------------
+  dependencias:
+    name: Vulnerabilidades de dependências
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - run: dotnet restore
+
+      - name: Auditar dependências diretas e transitivas
+        shell: bash
+        run: |
+          set -euo pipefail
+          relatorio="$(dotnet list Encurtai.sln package --vulnerable --include-transitive)"
+          printf '%s\n' "$relatorio"
+          if grep -qi "has the following vulnerable packages" <<< "$relatorio"; then
+            echo "::error::Foram encontradas dependências NuGet vulneráveis. Atualize ou substitua os pacotes afetados."
+            exit 1
+          fi
+          echo "Nenhuma vulnerabilidade NuGet conhecida foi reportada."
+
+  # ---------------------------------------------------------------------------
   # Portão único do CI.
   #
   # O nome deste job precisa ser exatamente "build-and-test": é o status check
@@ -166,13 +219,13 @@ jobs:
   # com esse nome; ao separá-lo em cinco, o check exigido deixou de existir e o
   # merge ficou bloqueado aguardando algo que nunca mais apareceria.
   #
-  # Agregar num portão é melhor do que listar cinco checks no ruleset: os jobs
+  # Agregar num portão é melhor do que listar cada check no ruleset: os jobs
   # podem ser renomeados, separados ou somados sem precisar de permissão de
   # administrador para mexer na configuração do repositório.
   # ---------------------------------------------------------------------------
   build-and-test:
     name: build-and-test
-    needs: [formato, unitarios, integracao, segredos, imagens]
+    needs: [formato, unitarios, integracao, segredos, sast, dependencias, imagens, scan-imagens]
     # always() para que o portão também reprove quando um job falha ou é pulado,
     # em vez de ser pulado junto e deixar o check pendente para sempre.
     if: always()
@@ -223,3 +276,44 @@ jobs:
             APP_VERSION=0.0.0-ci
           cache-from: type=gha,scope=${{ matrix.nome }}
           cache-to: type=gha,mode=max,scope=${{ matrix.nome }}
+
+  # ---------------------------------------------------------------------------
+  # Escaneia as imagens que acabaram de ser compiladas (SO e bibliotecas) e
+  # reprova em vulnerabilidades HIGH/CRITICAL, inclusive as ainda sem correção.
+  # ---------------------------------------------------------------------------
+  scan-imagens:
+    name: Scan de imagem (${{ matrix.nome }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: api
+            dockerfile: Dockerfile.api
+          - nome: web
+            dockerfile: Dockerfile.web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagem para análise
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          tags: encurtai-${{ matrix.nome }}:${{ github.sha }}
+          load: true
+          build-args: |
+            APP_VERSION=0.0.0-ci
+          cache-from: type=gha,scope=${{ matrix.nome }}
+
+      - name: Trivy — vulnerabilidades da imagem
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: encurtai-${{ matrix.nome }}:${{ github.sha }}
+          format: table
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: "1"

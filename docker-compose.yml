@@ -131,12 +131,62 @@ services:
         condition: service_healthy
       blackbox:
         condition: service_started
+      cadvisor:
+        condition: service_started
     security_opt:
       - no-new-privileges:true
 
   blackbox:
     image: prom/blackbox-exporter:v0.27.0
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  # ---------------------------------------------------------------------------
+  # Recursos por contêiner (CPU e memória) para Prometheus/Grafana.
+  # ---------------------------------------------------------------------------
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /dev/disk:/dev/disk:ro
+    security_opt:
+      - no-new-privileges:true
+
+  # ---------------------------------------------------------------------------
+  # Logs dos contêineres: Alloy coleta pelo Docker Engine e envia ao Loki.
+  # ---------------------------------------------------------------------------
+  loki:
+    image: grafana/loki:3.7.0
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./observability/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+    security_opt:
+      - no-new-privileges:true
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
     security_opt:
       - no-new-privileges:true
 
@@ -155,6 +205,7 @@ services:
       - "${GRAFANA_PORT:-3000}:3000"
     depends_on:
       - prometheus
+      - loki
     security_opt:
       - no-new-privileges:true
 
@@ -162,3 +213,5 @@ volumes:
   mongo-data:
   prometheus-data:
   grafana-data:
+  loki-data:
+  alloy-data:

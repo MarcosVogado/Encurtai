@@ -18,7 +18,7 @@ Redis · xUnit · Docker · Kubernetes · GitHub Actions
 - **Persistência:** MongoDB guarda os links entre reinicializações.
 - **Cache de leitura:** Redis acelera a consulta de links; se o cache ficar indisponível, a API continua consultando o MongoDB.
 - **Health checks:** `/health` informa se o processo está ativo e sua versão; `/health/ready` confirma se a API consegue acessar o MongoDB.
-- **Observabilidade:** `/metrics` expõe métricas Prometheus; Prometheus coleta métricas e verifica os health checks via Blackbox Exporter; Grafana inclui uma fonte Prometheus e um dashboard provisionados.
+- **Observabilidade:** `/metrics` expõe métricas Prometheus; Prometheus coleta métricas e verifica os health checks via Blackbox Exporter; cAdvisor coleta CPU/memória dos contêineres e Alloy/Loki centralizam seus logs. O Grafana provisiona fontes Prometheus/Loki e dashboard.
 - **Tratamento de falhas:** indisponibilidade do MongoDB resulta em `503 Service Unavailable`.
 
 Armazenamento é **MongoDB**, com cache de leitura opcional em **Redis** (ativado
@@ -135,7 +135,7 @@ Em `Development`, `appsettings.Development.json` já aponta para
 
 ### CI — `.github/workflows/ci.yml`
 
-A cada push na `main` e a cada Pull Request, cinco jobs em paralelo:
+A cada push na `main` e a cada Pull Request, os jobs independentes abaixo rodam em paralelo:
 
 | Job | O que faz |
 |---|---|
@@ -143,7 +143,15 @@ A cada push na `main` e a cada Pull Request, cinco jobs em paralelo:
 | `unitarios` | testes **sem** banco (`Category!=Integration`), com cobertura |
 | `integracao` | testes **com** `mongo:7` efêmero (`Category=Integration`) |
 | `segredos` | gitleaks sobre o histórico completo |
+| `sast` | CodeQL analisa o código C# e publica alertas em **Security → Code scanning** |
+| `dependencias` | auditoria NuGet de dependências diretas e transitivas; reprova se encontrar vulnerabilidades conhecidas |
 | `imagens` | compila as duas imagens Docker, sem publicar |
+| `scan-imagens` | Trivy examina SO e bibliotecas das imagens API e Web; reprova em vulnerabilidades HIGH/CRITICAL |
+
+O job `build-and-test` só fica verde quando todos esses jobs passam. O CodeQL
+precisa de `security-events: write`, já declarado no workflow. Em repositórios
+privados, a publicação dos resultados também depende de o plano do GitHub
+permitir Code Scanning.
 
 A separação entre unitários e integração usa o trait `Category=Integration` que
 já existia no código e nunca era aplicado como filtro — antes, os unitários

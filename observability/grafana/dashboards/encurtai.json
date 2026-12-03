@@ -70,6 +70,36 @@
       ],
       "title": "Erros funcionais/min",
       "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line", "lineWidth": 2, "showPoints": "never" }, "unit": "cores", "decimals": 3 }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 23 },
+      "id": 7,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "editorMode": "code", "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\".*encurtai-(api|web|mongo|redis).*\"}[5m]))", "legendFormat": "{{name}}", "refId": "A" }],
+      "title": "CPU por contêiner",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" }, "custom": { "drawStyle": "line", "lineWidth": 2, "showPoints": "never" }, "unit": "bytes", "decimals": 0 }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 23 },
+      "id": 8,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true }, "tooltip": { "mode": "multi", "sort": "desc" } },
+      "targets": [{ "editorMode": "code", "expr": "container_memory_working_set_bytes{name=~\".*encurtai-(api|web|mongo|redis).*\"}", "legendFormat": "{{name}}", "refId": "A" }],
+      "title": "Memória em uso por contêiner",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 31 },
+      "id": 9,
+      "options": { "dedupStrategy": "none", "enableInfiniteScrolling": false, "showCommonLabels": false, "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true },
+      "targets": [{ "datasource": { "type": "loki", "uid": "loki" }, "editorMode": "code", "expr": "{container=~\".*encurtai-(api|web|mongo|redis).*\"}", "queryType": "range", "refId": "A" }],
+      "title": "Logs da aplicação e dependências",
+      "type": "logs"
     }
   ],
   "refresh": "10s",
@@ -81,5 +111,5 @@
   "timezone": "browser",
   "title": "Encurtaí",
   "uid": "encurtai-observability",
-  "version": 1
+  "version": 2
 }
