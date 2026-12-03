@@ -40,7 +40,13 @@ RUN dotnet publish src/Encurtai.Web/Encurtai.Web.csproj \
 # Runtime: nginx sem privilégio (escuta em 8080 e roda como uid 101).
 # A imagem nginx padrão sobe como root na 80; esta não.
 # -----------------------------------------------------------------------------
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS final
+FROM nginxinc/nginx-unprivileged:1.31-alpine3.24 AS final
+
+# A imagem oficial executa como UID 101; atualiza os pacotes do Alpine como root
+# e volta ao usuário sem privilégio antes da execução do Nginx.
+USER root
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
+USER 101
 
 ARG APP_VERSION=0.0.0
 LABEL org.opencontainers.image.title="encurtai-web" \

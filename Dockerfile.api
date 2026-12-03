@@ -50,6 +50,9 @@ RUN dotnet publish src/Encurtai.Api/Encurtai.Api.csproj \
 # -----------------------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:9.0-alpine AS final
 
+# Atualiza os pacotes do Alpine para as revisões com correções de segurança.
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
+
 ARG APP_VERSION=0.0.0
 LABEL org.opencontainers.image.title="encurtai-api" \
       org.opencontainers.image.description="API do encurtador de URLs Encurtai" \
