@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encurtaí — Entrega 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<meta name="description" content="Como funciona a Entrega 2 do Encurtaí: containerização, CD, segredos, versionamento e rollback, com o roteiro da demonstração.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%2343054e%22/%3E%3Crect x=%2214%22 y=%225%22 width=%225%22 height=%2222%22 fill=%22%23e6007e%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#43054e">
+<style>
+:root{
+  --roxo:#43054e; --roxo-fundo:#3a0444; --roxo-medio:#6a1b8a; --rosa:#e6007e; --rosa-escuro:#b8006a;
+  --lilas:#f6eef7; --lilas-2:#ecdcee; --papel:#ffffff;
+  --tinta:#1d1420; --suave:#584b5e;
+  --codigo:#1c1620; --codigo-texto:#efe9f1;
+  --ok:#17663f; --ok-fundo:#e3f3ea; --alerta:#8a5200; --alerta-fundo:#fbefd9;
+  --margem:clamp(16px,4vw,48px);
+  --t-display:clamp(4rem,12vw,9.5rem); --t-h2:clamp(1.9rem,3.2vw,2.5rem); --t-h3:1.5rem;
+  --t-corpo:1.125rem; --t-menor:.9375rem;
+  --z-nav:10;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+a,button,summary{touch-action:manipulation;-webkit-tap-highlight-color:rgba(230,0,126,.18)}
+body{margin:0;background:var(--papel);color:var(--tinta);
+  font:400 var(--t-corpo)/1.6 Calibri,Carlito,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3,.marca,.numero b{font-family:"Outfit",Calibri,"Segoe UI",sans-serif}
+p,li{max-width:62ch;text-wrap:pretty}
+a{color:var(--roxo)}
+:focus-visible{outline:3px solid var(--rosa);outline-offset:3px}
+.pular{position:absolute;left:-999px;top:8px;background:var(--rosa);color:#fff;padding:10px 14px;z-index:20}
+.pular:focus{left:8px}
+
+/* ---------------- capa ---------------- */
+.capa{position:relative;overflow:hidden;background:var(--roxo);color:#fff;
+  padding:clamp(28px,5vw,56px) var(--margem) clamp(40px,6vw,72px);min-height:min(100dvh,860px);
+  display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.capa svg.linhas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.capa svg.linhas path{stroke-dasharray:1;stroke-dashoffset:0}
+.capa > *{position:relative}
+.capa .topo{display:flex;justify-content:flex-start}
+.marca{line-height:1;text-align:left;color:#fff}
+.marca .palavra{display:block;font-weight:800;font-size:var(--t-h2);letter-spacing:.01em}
+.marca .palavra i{font-style:normal;position:relative;display:inline-block}
+.marca .palavra i::before{content:"";position:absolute;left:.05em;top:-.2em;width:.15em;height:1.15em;background:var(--rosa)}
+.marca .sub{display:block;color:var(--rosa);font-weight:700;font-size:var(--t-menor);margin-top:6px}
+.capa h1{font-weight:800;font-size:var(--t-display);line-height:.88;letter-spacing:-.04em;margin:0}
+.capa .entrega{font-family:"Outfit",Calibri,sans-serif;font-weight:500;font-size:var(--t-h3);line-height:1.35;
+  margin:18px 0 0;max-width:30ch;color:#f3e6f5}
+.capa .entrega b{color:#fff;font-weight:700}
+.numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none;max-width:none}
+.numero{background:var(--roxo-fundo);padding:18px 18px 16px;max-width:none}
+.numero b{display:block;font-variant-numeric:tabular-nums;font-size:var(--t-h2);font-weight:700;line-height:1;letter-spacing:-.02em}
+.numero span{display:block;color:#e5d3e9;font-size:var(--t-menor);margin-top:6px}
+.capa .assinatura{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px;
+  font-weight:700;font-size:var(--t-menor);color:#e5d3e9}
+.capa .assinatura .site{font-family:"Outfit",sans-serif;font-size:var(--t-h3);color:#fff}
+.capa .assinatura .site em{font-style:normal;color:var(--rosa)}
+
+/* ---------------- navegação ---------------- */
+.barra{position:sticky;top:0;z-index:var(--z-nav);background:var(--roxo);color:#fff;
+  display:flex;align-items:center;gap:20px;padding:0 var(--margem);min-height:60px}
+.barra .mini{font-family:"Outfit",sans-serif;font-weight:800;font-size:var(--t-h3);color:#fff;text-decoration:none;flex:none}
+.barra .mini i{font-style:normal;color:var(--rosa)}
+.barra ul{display:flex;flex-wrap:wrap;gap:2px 4px;list-style:none;margin:0;padding:0;max-width:none}
+.barra li{max-width:none}
+.barra ul a{display:block;color:#fff;text-decoration:none;font-weight:700;font-size:var(--t-menor);
+  padding:18px 10px;position:relative;transition:color .2s}
+.barra ul a::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;height:3px;background:var(--rosa);
+  transform:scaleX(0);transform-origin:left;transition:transform .25s ease}
+.barra ul a:hover::after,.barra ul a[aria-current="true"]::after{transform:scaleX(1)}
+.barra ul a.demo{color:#fff;background:var(--rosa);padding:9px 14px;margin:9px 0 9px 6px}
+.barra ul a.demo::after{display:none}
+.barra .abrir{display:none}
+
+/* ---------------- seções em faixas ---------------- */
+section{padding:clamp(56px,9vw,128px) var(--margem) clamp(64px,10vw,140px);scroll-margin-top:60px;
+  display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(24px,5vw,72px);align-items:start}
+section:nth-of-type(even){background:var(--lilas)}
+.cab{position:sticky;top:96px}
+h2{font-weight:700;font-size:var(--t-h2);line-height:1.08;letter-spacing:-.02em;color:var(--roxo);margin:0 0 14px;text-wrap:balance}
+.lead{font-size:var(--t-corpo);color:var(--suave);margin:0}
+.corpo{min-width:0}
+.corpo > :first-child{margin-top:0}
+h3{font-weight:600;font-size:var(--t-h3);line-height:1.2;letter-spacing:-.01em;color:var(--roxo);margin:40px 0 10px}
+ul,ol{padding-left:1.25em;margin:8px 0 18px}
+li{margin:6px 0}
+li::marker{color:var(--rosa);font-weight:700}
+
+/* código */
+code{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-size:.84em;background:var(--lilas-2);color:var(--roxo);
+  padding:1px 6px;border-radius:3px;overflow-wrap:anywhere}
+section:nth-of-type(even) code{background:#fff}
+pre{background:var(--codigo);color:var(--codigo-texto);border-radius:6px;padding:18px 20px;overflow-x:auto;
+  font:var(--t-menor)/1.6 Consolas,"Cascadia Mono",ui-monospace,monospace;margin:12px 0 22px;-webkit-overflow-scrolling:touch}
+pre code,section:nth-of-type(even) pre code{background:none;color:inherit;padding:0;font-size:inherit;overflow-wrap:normal}
+
+/* tabelas reais */
+.table-wrap{overflow-x:auto;margin:12px 0 24px}
+table{border-collapse:collapse;width:100%;font-size:var(--t-menor)}
+th,td{text-align:left;padding:12px 14px 12px 0;vertical-align:top}
+th{color:var(--roxo);font-weight:700;border-bottom:2px solid var(--roxo)}
+td{border-bottom:1px solid var(--lilas-2)}
+section:nth-of-type(even) td{border-bottom-color:#dcc6df}
+
+/* superfícies preenchidas, sem contorno */
+.key,.warn,.expect{padding:16px 20px;margin:16px 0 22px;border-radius:6px}
+.key{background:var(--roxo);color:#fff}
+.key b{color:#ffd0ea}
+.key code,section:nth-of-type(even) .key code{background:rgba(255,255,255,.16);color:#fff}
+.warn{background:var(--alerta-fundo)}
+.warn b{color:var(--alerta)}
+.expect{background:var(--ok-fundo)}
+.expect b{color:var(--ok)}
+.expect code,.warn code{background:rgba(255,255,255,.7)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0 24px}
+.card{background:var(--lilas);padding:20px;border-radius:6px}
+section:nth-of-type(even) .card{background:#fff}
+.card b{display:block;font-family:"Outfit",sans-serif;font-size:var(--t-h3);font-weight:600;color:var(--roxo);margin-bottom:6px}
+.card span{color:var(--tinta)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 24px}
+.flow .step{background:var(--lilas-2);color:var(--roxo);border-radius:6px;padding:9px 13px;font-size:var(--t-menor);font-weight:700}
+section:nth-of-type(even) .flow .step{background:#fff}
+.flow .step.hi,section:nth-of-type(even) .flow .step.hi{background:var(--rosa);color:#fff}
+.flow .step.hi code{background:rgba(255,255,255,.2);color:#fff}
+.flow .arrow{color:var(--rosa);font-weight:700}
+
+/* perguntas */
+details{background:var(--lilas);border-radius:6px;margin:8px 0;padding:0 20px;transition:background .2s}
+section:nth-of-type(even) details{background:#fff}
+details summary{cursor:pointer;font-weight:700;color:var(--roxo);padding:16px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";color:var(--rosa);font-size:1.5rem;line-height:1;transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 16px}
+
+/* fragmentos de terminal das execuções reais */
+.terminal{background:var(--codigo);color:var(--codigo-texto);border-radius:8px;overflow:hidden;margin:20px 0 26px}
+.terminal .titulo{display:flex;align-items:center;gap:8px;padding:10px 16px;background:#2a2130;color:#cdbfd2;font-size:var(--t-menor)}
+.terminal .titulo i{width:11px;height:11px;border-radius:50%;background:#5a4b60;flex:none}
+.terminal .titulo i:first-child{background:var(--rosa)}
+.terminal pre{margin:0;border-radius:0;background:none}
+.terminal .bom{color:#8fe0b0}
+.terminal .ruim{color:#ff8fbf}
+
+/* ---------------- demo: faixa roxa inteira ---------------- */
+#demo{background:var(--roxo);color:#fff}
+#demo h2,#demo h3{color:#fff}
+#demo .lead{color:#e8d7ec}
+#demo td{border-bottom-color:rgba(255,255,255,.18)}
+#demo th{color:#fff;border-bottom-color:var(--rosa)}
+#demo code{background:rgba(255,255,255,.14);color:#fff}
+#demo pre code{background:none}
+#demo .key{background:var(--roxo-fundo)}
+#demo .expect,#demo .warn{color:var(--tinta)}
+#demo .expect code,#demo .warn code{background:rgba(255,255,255,.75);color:var(--roxo)}
+#demo details{background:var(--roxo-fundo)}
+#demo details summary{color:#fff}
+#demo pre{background:var(--codigo)}
+.demo-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:48px 0 8px}
+.demo-head h3{margin:0}
+.tempo{color:#ffb3db;font-weight:700;font-size:var(--t-menor)}
+.cmd{position:relative}
+.cmd pre{padding-top:58px}
+.copy{position:absolute;top:10px;right:10px;min-height:40px;border:0;background:var(--rosa);color:#fff;border-radius:3px;
+  padding:8px 16px;font:700 var(--t-menor) Calibri,Carlito,"Segoe UI",sans-serif;cursor:pointer;
+  transition:background .2s,transform .12s}
+.copy:hover{background:var(--rosa-escuro)}
+.copy:active{transform:translateY(1px) scale(.98)}
+.copy.ok{background:var(--ok)}
+
+/* ---------------- fechamento ---------------- */
+.fecho{background:var(--roxo);color:#fff;padding:clamp(56px,9vw,120px) var(--margem) 32px;border-top:6px solid var(--rosa)}
+.fecho .marca{text-align:left}
+.fecho .marca .palavra{font-size:clamp(4.5rem,20vw,15rem);line-height:.9;letter-spacing:-.02em}
+.fecho .marca .sub{font-size:var(--t-h3);margin-top:12px}
+.fecho p{color:#e5d3e9;font-size:var(--t-menor);margin:40px 0 0;max-width:70ch}
+.fecho a{color:#fff}
+
+/* ---------------- movimento ---------------- */
+html.js .rev{opacity:0;transform:translateY(24px)}
+html.js .rev.dentro{opacity:1;transform:none;transition:opacity .6s ease var(--d,0ms),transform .6s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+@keyframes desenhar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+html.js .capa svg.linhas path{animation:desenhar 1.8s cubic-bezier(.6,0,.2,1) both}
+html.js .capa svg.linhas path:nth-child(2){animation-delay:.25s}
+html.js .capa svg.linhas path:nth-child(3){animation-delay:.45s}
+@keyframes subir{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+html.js .capa h1,html.js .capa .entrega,html.js .numero{animation:subir .8s cubic-bezier(.2,.7,.2,1) both}
+html.js .capa .entrega{animation-delay:.15s}
+html.js .numero:nth-child(1){animation-delay:.3s}
+html.js .numero:nth-child(2){animation-delay:.38s}
+html.js .numero:nth-child(3){animation-delay:.46s}
+html.js .numero:nth-child(4){animation-delay:.54s}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  html.js .rev,html.js .rev.dentro{opacity:1;transform:none;transition:none}
+  html.js .capa svg.linhas path,html.js .capa h1,html.js .capa .entrega,html.js .numero{animation:none}
+  .barra ul a::after,.copy,details summary::after{transition:none}
+}
+
+/* ---------------- tablet e celular ---------------- */
+@media (max-width:900px){
+  section{grid-template-columns:1fr;gap:20px}
+  .cab{position:static}
+  .numeros{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .barra{justify-content:space-between}
+  .barra .abrir{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:var(--rosa);color:#fff;
+    font:700 var(--t-menor) Calibri,Carlito,"Segoe UI",sans-serif;padding:0 16px;border-radius:3px;cursor:pointer}
+  .barra ul{display:none;position:absolute;left:0;right:0;top:100%;background:var(--roxo);flex-direction:column;
+    padding:8px var(--margem) 16px;border-bottom:4px solid var(--rosa)}
+  .barra.aberta ul{display:flex}
+  .barra ul a{padding:12px 0;font-size:var(--t-corpo)}
+  .barra ul a::after{left:0;right:auto;width:40px;bottom:6px}
+  .barra ul a.demo{margin:10px 0 0;padding:12px 16px;display:inline-block}
+  html:not(.js) .barra ul{display:flex;position:static;flex-direction:row;flex-wrap:wrap;border:0;padding:0}
+  html:not(.js) .barra .abrir{display:none}
+}
+@media (max-width:600px){
+  body{font-size:1.0625rem}
+  .capa{min-height:auto;gap:32px}
+  .capa .entrega{font-size:1.25rem}
+  .numero{padding:14px}
+  pre{padding:16px;margin-left:calc(var(--margem) * -1);margin-right:calc(var(--margem) * -1);border-radius:0}
+  .cmd pre{padding-top:62px}
+  .terminal{margin-left:calc(var(--margem) * -1);margin-right:calc(var(--margem) * -1);border-radius:0}
+  .copy{top:12px;right:0}
+  html.js table.empilha thead{display:none}
+  html.js table.empilha,html.js table.empilha tbody,html.js table.empilha tr,html.js table.empilha td{display:block;width:100%}
+  html.js table.empilha tr:first-child:has(th){display:none}
+  html.js table.empilha tr{padding:12px 0;border-bottom:1px solid var(--lilas-2)}
+  #demo table.empilha tr{border-bottom-color:rgba(255,255,255,.18)}
+  html.js table.empilha td{border:0;padding:3px 0}
+  html.js table.empilha td::before{content:attr(data-rotulo);display:block;font-weight:700;color:var(--roxo);font-size:var(--t-menor)}
+  #demo table.empilha td::before{color:#ffb3db}
+  .demo-head{margin-top:40px}
+}
+@media print{
+  .barra,.copy{display:none}
+  .cab{position:static}
+  section{break-inside:avoid}
+  html.js .rev{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div id="topo">
+
+<a class="pular" href="#app">Pular para o conteúdo</a>
+<header class="capa">
+  <svg class="linhas" viewBox="0 0 1280 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path pathLength="1" d="M1184 -10 V420 L1320 560" fill="none" stroke="#ffffff" stroke-width="10"/>
+    <path pathLength="1" d="M1044 -10 V600 L1220 880" fill="none" stroke="#6a1b8a" stroke-width="10"/>
+    <path pathLength="1" d="M1114 -10 V300 Q1114 330 1092 352 L760 684 Q734 710 696 710 H100 Q70 710 70 680 V600" fill="none" stroke="#e6007e" stroke-width="10"/>
+  </svg>
+  <div class="topo">
+    <div class="marca" aria-label="CEUB Educação Superior"><span class="palavra">CEU<i>B</i></span><span class="sub">Educação superior</span></div>
+  </div>
+  <div>
+    <h1>Encurtaí</h1>
+    <p class="entrega"><b>Entrega 2</b>: o app passa a rodar em container, subir sozinho, guardar senhas fora do código e voltar atrás quando falha.</p>
+  </div>
+  <ul class="numeros">
+    <li class="numero"><b>1.1.0</b><span>versão da entrega</span></li>
+    <li class="numero"><b>44</b><span>arquivos no PR #8</span></li>
+    <li class="numero"><b>27</b><span>testes unitários (eram 14)</span></li>
+    <li class="numero"><b>8</b><span>defeitos achados e corrigidos</span></li>
+  </ul>
+  <div class="assinatura"><span>DevOps · CI/CD · Containers e Kubernetes</span><span class="site">ceub<em>.br</em></span></div>
+</header>
+
+<nav class="barra" aria-label="Seções">
+  <a class="mini" href="#topo" aria-label="Voltar ao início">CEU<i>B</i></a>
+  <button class="abrir" type="button" aria-expanded="false" aria-controls="menu-secoes">Seções</button>
+  <ul id="menu-secoes">
+    <li><a href="#app">App</a></li>
+    <li><a href="#docker">Docker</a></li>
+    <li><a href="#orq">Orquestração</a></li>
+    <li><a href="#ci">CI</a></li>
+    <li><a href="#cd">CD</a></li>
+    <li><a href="#seg">Segredos</a></li>
+    <li><a href="#ver">Versão</a></li>
+    <li><a href="#rb">Rollback</a></li>
+    <li><a href="#bugs">Bugs</a></li>
+    <li><a href="#faq">Perguntas</a></li>
+    <li><a class="demo" href="#demo">Demo ao vivo</a></li>
+  </ul>
+</nav>
+<main>
+
+<section id="app">
+  <div class="cab rev">
+    <h2>O app em 30 segundos</h2>
+    <p class="lead">Simples de propósito — “a estrela é a esteira, não o encurtador”.</p>
+  </div>
+  <div class="corpo">
+  <div class="table-wrap"><table>
+    <tr><th>Rota</th><th>Faz</th></tr>
+    <tr><td><code>POST /encurtar</code></td><td>Recebe <code>{"url":"..."}</code>, devolve código de 6 caracteres + link curto</td></tr>
+    <tr><td><code>GET /{codigo}</code></td><td>Redireciona para a URL original</td></tr>
+    <tr><td><code>GET /health</code> <i>(novo)</i></td><td>“Estou vivo” + versão em execução</td></tr>
+    <tr><td><code>GET /health/ready</code> <i>(novo)</i></td><td>“Estou pronto” — só 200 se o MongoDB responder</td></tr>
+  </table></div>
+  <p><b>Stack:</b> .NET 9 (Minimal API) · Blazor WebAssembly · MongoDB · Redis · xUnit · Docker · Kubernetes · GitHub Actions.</p>
+  <p>A regra de negócio (<code>UrlShortenerService</code>) depende só de duas interfaces (<code>ICodeGenerator</code>, <code>IUrlStore</code>). Por isso o cache entrou sem mexer nela.</p>
+  </div>
+</section>
+
+<section id="docker">
+  <div class="cab rev">
+    <h2>Containerização</h2>
+    <p class="lead">Duas imagens, porque são duas coisas diferentes.</p>
+  </div>
+  <div class="corpo">
+  <div class="grid">
+    <div class="card"><b>Dockerfile.api</b><span>Runtime ASP.NET alpine rodando a API — é um processo .NET.</span></div>
+    <div class="card"><b>Dockerfile.web</b><span>nginx servindo arquivos estáticos — Blazor WASM vira HTML/JS/WASM que roda no navegador.</span></div>
+  </div>
+  <h3>Técnicas usadas</h3>
+  <ul>
+    <li><b>Multi-stage:</b> <code>restore</code> → <code>publish</code> → <code>final</code>. A imagem final não leva o SDK.</li>
+    <li><b>Restore separado:</b> copia só os <code>.csproj</code> antes do código. Mudar C# não invalida o cache dos pacotes.</li>
+    <li><b>Alpine + InvariantGlobalization:</b> ~110 MB em vez de ~220 MB.</li>
+    <li><b>Sem root:</b> <code>USER $APP_UID</code> na API; <code>nginx-unprivileged</code> no web.</li>
+    <li><b>HEALTHCHECK</b> chamando <code>/health</code>.</li>
+    <li><b>Porta 8080 fixada</b> — a 5080 do <code>launchSettings.json</code> só existe em dev.</li>
+    <li><b>Testes fora do Dockerfile:</b> os de integração precisam de Mongo; teste é trabalho do CI.</li>
+    <li><b>.dockerignore</b> tira <code>bin/obj</code>, <code>.git</code>, <code>.env</code>, chaves e docs do build.</li>
+  </ul>
+  <h3>nginx = porta de entrada única</h3>
+  <div class="flow">
+    <span class="step">Navegador :8080</span><span class="arrow">→</span>
+    <span class="step">nginx</span><span class="arrow">→</span>
+    <span class="step"><code>/</code> arquivos do Blazor</span>
+    <span class="step"><code>/api/*</code> → API</span>
+    <span class="step"><code>/[A-Za-z0-9]{6}</code> → API (link curto)</span>
+  </div>
+  <p>Tudo na mesma origem, então <b>não precisa de CORS</b> em produção. O endereço da API vem de <code>${API_UPSTREAM}</code>: a <b>mesma imagem</b> serve no Compose (<code>api:8080</code>) e no Kubernetes (<code>encurtai-api:8080</code>).</p>
+  </div>
+</section>
+
+<section id="orq">
+  <div class="cab rev">
+    <h2>Orquestração</h2>
+    <p class="lead">Entregues Docker Compose e manifestos Kubernetes. Só o Kubernetes foi executado.</p>
+  </div>
+  <div class="corpo">
+  <div class="table-wrap"><table>
+    <tr><th>Serviço</th><th>Papel</th><th>Detalhe</th></tr>
+    <tr><td><code>web</code></td><td>nginx + front</td><td>Porta de entrada, 2 réplicas</td></tr>
+    <tr><td><code>api</code></td><td>API .NET</td><td>2 réplicas, 3 probes, limites de CPU/memória, sem root</td></tr>
+    <tr><td><code>mongo</code></td><td>Banco (fonte da verdade)</td><td>Volume persistente; estratégia <code>Recreate</code> (volume não monta em 2 pods)</td></tr>
+    <tr><td><code>redis</code></td><td>Cache de leitura</td><td>Sem persistência, 128 MB, LRU</td></tr>
+  </table></div>
+  <h3>Compose</h3>
+  <p><code>depends_on</code> com <code>condition: service_healthy</code>: Mongo e Redis saudáveis → API sobe → API saudável → web sobe. Mongo sem porta exposta.</p>
+  <h3>Kubernetes — as três probes da API</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Probe</th><th>Rota</th><th>Se falhar</th><th>Por quê</th></tr>
+    <tr><td>liveness</td><td><code>/health</code></td><td>reinicia o pod</td><td><b>Não</b> olha o banco: reiniciar a API não conserta Mongo fora, viraria loop</td></tr>
+    <tr><td>readiness</td><td><code>/health/ready</code></td><td>tira o pod do balanceamento</td><td>Quem não fala com o banco não recebe tráfego</td></tr>
+    <tr><td>startup</td><td><code>/health</code></td><td>—</td><td>Dá até 60 s para subir</td></tr>
+  </table></div>
+  <h3>Cache (<code>CachedUrlStore</code>)</h3>
+  <ul>
+    <li>Decorator sobre o <code>MongoUrlStore</code>; só liga se existir <code>ConnectionStrings__Redis</code>.</li>
+    <li>Cacheia só <b>depois</b> que o Mongo aceitou — colisão não vira link fantasma.</li>
+    <li><b>Não</b> cacheia “não encontrado” — evita 404 preso pelo TTL.</li>
+    <li>Redis caiu? Cai para o Mongo. <i>Cache fora custa latência, não disponibilidade.</i></li>
+  </ul>
+  </div>
+</section>
+
+<section id="ci">
+  <div class="cab rev">
+    <h2>CI reforçado</h2>
+    <p class="lead"><code>.github/workflows/ci.yml</code> — a cada PR e push na <code>main</code>, jobs em paralelo.</p>
+  </div>
+  <div class="corpo">
+  <div class="table-wrap"><table>
+    <tr><th>Job</th><th>Faz</th></tr>
+    <tr><td><code>formato</code></td><td><code>dotnet format --verify-no-changes</code></td></tr>
+    <tr><td><code>unitarios</code></td><td>Testes sem banco (<code>Category!=Integration</code>) + cobertura</td></tr>
+    <tr><td><code>integracao</code></td><td>Testes com <code>mongo:7</code> temporário</td></tr>
+    <tr><td><code>segredos</code></td><td>gitleaks no histórico inteiro (<code>fetch-depth: 0</code>)</td></tr>
+    <tr><td><code>imagens</code></td><td>Compila as duas imagens, sem publicar</td></tr>
+    <tr><td><code>build-and-test</code></td><td>Portão: só passa se todos passaram</td></tr>
+  </table></div>
+  <div class="key"><b>Por que o portão?</b> O ruleset da <code>main</code> exigia um check chamado <code>build-and-test</code>. Ao dividir em cinco jobs, o PR ficou bloqueado para sempre. Criaram um job agregador com o nome antigo — sem precisar de admin.</div>
+  <p>Também: <code>permissions: contents: read</code> (privilégio mínimo) e <code>concurrency</code> (push novo cancela o run anterior).</p>
+  </div>
+</section>
+
+<section id="cd">
+  <div class="cab rev">
+    <h2>CD — o coração da entrega</h2>
+    <p class="lead"><code>.github/workflows/cd.yml</code> — três gatilhos, três jobs.</p>
+  </div>
+  <div class="corpo">
+  <div class="table-wrap"><table>
+    <tr><th>Gatilho</th><th>Resultado</th></tr>
+    <tr><td>push na <code>main</code></td><td>Publica <code>0.0.0-main.&lt;run&gt;</code> e implanta em <b>homologação</b></td></tr>
+    <tr><td>tag <code>v1.1.0</code></td><td>Publica versão oficial → homologação → <b>produção com aprovação</b></td></tr>
+    <tr><td>manual</td><td><b>Rollback</b>: reimplanta uma tag já publicada, sem recompilar</td></tr>
+  </table></div>
+
+  <div class="flow">
+    <span class="step">imagens</span><span class="arrow">→</span>
+    <span class="step">homologação</span><span class="arrow">→</span>
+    <span class="step">aprovação manual</span><span class="arrow">→</span>
+    <span class="step hi">produção</span>
+  </div>
+
+  <h3>Job 1 · <code>imagens</code></h3>
+  <ol>
+    <li>Decide versão e modo (<code>build</code> ou <code>rollback</code>).</li>
+    <li>Login no <b>GHCR</b> com <code>GITHUB_TOKEN</code> — nasce e morre com o run; nenhuma senha cadastrada.</li>
+    <li>Gera tags: <code>1.1.0</code>, <code>1.1</code>, <code>1</code>, <code>latest</code>, <code>sha-35424fd</code>.</li>
+    <li>Publica com cache, SBOM e provenance.</li>
+    <li>Resolve o <b>digest</b> (<code>sha256:…</code>). No rollback, busca o digest da tag com <code>imagetools inspect</code>.</li>
+  </ol>
+  <div class="key"><b>Digest, não tag.</b> Tag é ponteiro que alguém pode mover; digest é a impressão digital imutável do binário. “Voltar para v1.0.0” só garante o mesmo binário pelo digest.</div>
+
+  <h3>Job 2 · <code>homologacao</code></h3>
+  <ol>
+    <li>Confere se os 3 segredos existem.</li>
+    <li>Cria um <b>cluster kind</b> dentro do runner (temporário).</li>
+    <li>Cria namespace, segredo de pull do GHCR, <code>Secret</code> do Mongo e <code>ConfigMap</code>.</li>
+    <li>Troca <code>__IMAGE_API__</code> pelo digest (<code>sed</code>) e faz <code>kubectl apply</code>.</li>
+    <li>Espera o rollout (180 s).</li>
+    <li><b>Smoke test</b> — 4 checagens: versão certa · encurta de verdade · URL curta usa o endereço público (não o host do pod) · redirect chega ao destino.</li>
+    <li>Falhou? <b>Rollback automático</b> (<code>rollout undo</code>).</li>
+    <li>Sempre anexa evidências (pods, logs, eventos, só os <i>nomes</i> das chaves do Secret).</li>
+  </ol>
+
+
+  <div class="terminal rev" data-ui>
+    <div class="titulo"><i></i><i></i><i></i><span>Smoke test · run 37826513351 (CD em main)</span></div>
+<pre translate="no"><code>--- versao em execucao ---
+{"status":"healthy","versao":"0.0.0-main.1"}
+--- encurtar ---
+{"codigo":"56AJyR","urlCurta":"http://encurtai.homologacao.local/56AJyR"}
+<span class="bom">URL curta usa o BaseUrl configurado</span>
+--- resolver o redirecionamento ---
+<span class="bom">Redirect correto: 56AJyR -&gt; https://example.com/devops-entrega-2</span></code></pre>
+  </div>
+  <h3>Job 3 · <code>producao</code></h3>
+  <ul>
+    <li>Só com tag ou disparo manual para produção.</li>
+    <li>Environment <code>producao</code> com <b>required reviewers</b>: fica parado em “Review deployments” até aprovação. O gate é configuração do GitHub, não um passo de script que alguém apagaria.</li>
+    <li>Usa <code>always()</code> porque no disparo manual a homologação é pulada — e dependência pulada pularia este job.</li>
+  </ul>
+
+  <div class="warn"><b>Interruptor <code>CD_DEPLOY_HABILITADO</code>.</b> Os deploys só rodam com essa variável em <code>true</code>. Sem segredos no repo principal (exige admin), o CD ficaria vermelho à toa — por isso o CD completo rodou no fork <code>GUILHERME-LA/Encurtai</code>.</div>
+  </div>
+</section>
+
+<section id="seg">
+  <div class="cab rev">
+    <h2>Gestão de segredos</h2>
+    <p class="lead">Nenhuma senha no código. O histórico já estava limpo — a entrega demonstra o mecanismo.</p>
+  </div>
+  <div class="corpo">
+  <div class="table-wrap"><table>
+    <tr><th>Segredo</th><th>Onde fica</th><th>Como chega na app</th></tr>
+    <tr><td>Login do GHCR</td><td>Não existe (<code>GITHUB_TOKEN</code>)</td><td><code>docker/login-action</code></td></tr>
+    <tr><td><code>MONGO_USER</code>, <code>MONGO_PASSWORD</code>, <code>MONGO_CONNECTION_STRING</code></td><td>Secrets de <b>Environment</b> (homologação ≠ produção)</td><td><code>Secret</code> K8s → <code>secretKeyRef</code> → <code>ConnectionStrings__Mongo</code></td></tr>
+    <tr><td>Senha local</td><td><code>.env</code> (fora do git)</td><td>Compose</td></tr>
+    <tr><td>String de dev</td><td><code>dotnet user-secrets</code></td><td><code>IConfiguration</code></td></tr>
+  </table></div>
+  <ul>
+    <li><b>Environment &gt; secret de repositório:</b> só o job que declara o ambiente recebe, e só depois da aprovação. Credencial de produção é inalcançável sem o gate.</li>
+    <li><b>Nada em disco:</b> <code>kubectl create secret … --dry-run=client -o yaml | kubectl apply -f -</code>.</li>
+    <li><b>YAML sem valores:</b> <code>k8s/</code> só tem nomes de chave; o exemplo fica em <code>docs/</code> para não ser aplicado por engano.</li>
+    <li><b>Config ≠ segredo:</b> <code>BaseUrl</code>, nome do banco, Redis → ConfigMap/manifesto. O <code>appsettings.json</code> do front é público (o navegador baixa) — nunca pode ter segredo.</li>
+    <li><b>Prova contínua:</b> gitleaks no CI.</li>
+  </ul>
+  <div class="key"><b>Anedota:</b> o usuário do Mongo se chamava <code>encurtai</code>, e o GitHub mascarava toda ocorrência como <code>***</code> — inclusive o nome do projeto nos logs. Rotacionaram para <code>svc_shortener</code>.</div>
+  </div>
+</section>
+
+<section id="ver">
+  <div class="cab rev">
+    <h2>Versionamento semântico</h2>
+    <p class="lead">Uma fonte só, que atravessa toda a esteira.</p>
+  </div>
+  <div class="corpo">
+<pre translate="no"><code>git tag v1.1.0
+ └─ CD tira o "v" → 1.1.0
+     ├─ docker build --build-arg APP_VERSION=1.1.0
+     │    └─ dotnet publish -p:Version=1.1.0
+     │         └─ GET /health → {"versao":"1.1.0"}
+     └─ tags no GHCR: 1.1.0 · 1.1 · 1 · latest · sha-xxxx</code></pre>
+  <div class="table-wrap"><table>
+    <tr><th>Tag</th><th>Para quem</th></tr>
+    <tr><td><code>1.1.0</code></td><td>Exata — a que o deploy registra</td></tr>
+    <tr><td><code>1.1</code></td><td>Aceita correções de patch</td></tr>
+    <tr><td><code>1</code></td><td>Aceita qualquer versão compatível</td></tr>
+    <tr><td><code>latest</code></td><td>Conveniência — <b>nunca</b> usada em deploy</td></tr>
+    <tr><td><code>sha-35424fd</code></td><td>Rastreia até o commit</td></tr>
+  </table></div>
+  <p>Padrão em <code>Directory.Build.props</code>, histórico no <code>CHANGELOG.md</code> (Keep a Changelog), SDK fixado em <code>global.json</code>.</p>
+  <div class="key"><b>Frase-chave:</b> a versão no ar é verificável com um <code>curl</code>, não com print de pipeline verde.</div>
+  </div>
+</section>
+
+<section id="rb">
+  <div class="cab rev">
+    <h2>Rollback</h2>
+    <p class="lead">A parte mais importante da entrega.</p>
+  </div>
+  <div class="corpo">
+  <h3>O mecanismo (<code>k8s/api.yaml</code>)</h3>
+<pre translate="no"><code>strategy:
+  rollingUpdate:
+    maxUnavailable: 0   # pod antigo só sai quando o novo estiver pronto
+    maxSurge: 1
+readinessProbe:
+  httpGet: { path: /health/ready }</code></pre>
+  <div class="flow">
+    <span class="step">Pod novo sobe</span><span class="arrow">→</span>
+    <span class="step">Readiness reprova</span><span class="arrow">→</span>
+    <span class="step">Antigos continuam (maxUnavailable 0)</span><span class="arrow">→</span>
+    <span class="step hi">0 requisições na versão quebrada</span><span class="arrow">→</span>
+    <span class="step">Timeout</span><span class="arrow">→</span>
+    <span class="step">rollout undo</span>
+  </div>
+  <div class="key"><b>Quem protege o usuário é a readiness, não o rollback.</b> O rollback só devolve o Deployment a um estado consistente.</div>
+
+  <h3>Como a falha é simulada</h3>
+  <p>A chave <code>Encurtai:SimularFalhaDeReadiness=true</code> faz <code>/health/ready</code> responder 503.</p>
+
+  <h3>Por que um workflow separado (<code>rollback-demo.yml</code>)</h3>
+  <p>O CD cria um cluster <b>novo</b> a cada run — o Deployment só tem uma revisão e o <code>undo</code> não tem para onde voltar. A demo faz dois deploys no mesmo cluster, em 4 atos:</p>
+  <ol>
+    <li><b>Versão boa no ar</b> — 2 pods prontos, versão 1.1.0.</li>
+    <li><b>Falha provocada</b> — <code>kubectl set env …SimularFalhaDeReadiness=true</code> muda o pod template (cria revisão nova); rollout não converge em 90 s.</li>
+    <li><b>Prova</b> — o IP do pod quebrado (<code>10.244.0.12</code>) <b>não aparece</b> nos endpoints do Service; a versão atendendo continua 1.1.0.</li>
+    <li><b>Reversão</b> — <code>rollout undo</code>, confere versão, encurta e redireciona de novo.</li>
+  </ol>
+
+  <div class="terminal rev" data-ui>
+    <div class="titulo"><i></i><i></i><i></i><span>Ato 3 · run 37831306544 (Evidência de rollback)</span></div>
+<pre translate="no"><code>NOME                          IP            FASE      PRONTO
+encurtai-api-56b87f67f5-2vrcr 10.244.0.12   Running   <span class="ruim">false</span>
+encurtai-api-68576db845-mqdb5 10.244.0.5    Running   <span class="bom">true</span>
+encurtai-api-68576db845-mw29j 10.244.0.6    Running   <span class="bom">true</span>
+
+endpoints prontos do Service durante a falha:
+  10.244.0.5
+  10.244.0.6
+
+<span class="bom">PROVADO: nenhum pod nao-pronto entrou no balanceamento.</span>
+versao atendendo DURANTE a falha: 1.1.0
+Readiness probe failed: HTTP probe failed with statuscode: <span class="ruim">503</span></code></pre>
+  </div>
+  <p>O workflow <b>reprova a si mesmo</b> se a falha não acontecer ou se um pod ruim entrar no balanceamento — uma demo que sempre passa não demonstra nada.</p>
+
+  <h3>Outros caminhos</h3>
+  <ul>
+    <li><b>Pelo CD:</b> Actions → CD → Run workflow → <code>reimplantar_tag: 1.1.0</code> — <b>sem o “v”</b>: no GHCR as imagens estão como <code>1.1.0</code>, e o <code>docs/rollback.md</code> (que cita <code>v1.0.0</code>) falharia.</li>
+    <li><b>No cluster:</b> <code>kubectl rollout undo deployment/encurtai-api</code>.</li>
+    <li><b>No Compose:</b> <code>IMAGE_TAG=v1.0.0 docker compose up -d --no-build</code> (sem <code>--no-build</code> ele recompila e ignora a tag).</li>
+  </ul>
+  </div>
+</section>
+
+<section id="bugs">
+  <div class="cab rev">
+    <h2>Bugs achados ao containerizar</h2>
+    <p class="lead">Nenhum estava no escopo — todos quebrariam a entrega rodando.</p>
+  </div>
+  <div class="corpo">
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Problema</th><th>Correção</th></tr>
+    <tr><td>Demo 1</td><td>Link curto saía com o host interno do container</td><td><code>Encurtai:BaseUrl</code> + <code>ShortUrlBuilder</code>; smoke test confere</td></tr>
+    <tr><td>Demo 2</td><td>URL da API cravada no Blazor (<code>localhost:5080</code>)</td><td>Lida de <code>wwwroot/appsettings.json</code>, padrão <code>/api/</code></td></tr>
+    <tr><td>Demo 3</td><td>Connection string padrão <code>localhost</code> (no container é o próprio container)</td><td>Removida — falha no boot com mensagem clara</td></tr>
+    <tr><td>Demo 4</td><td>Sem endpoints de saúde (sem readiness, não há rollback)</td><td><code>/health</code> e <code>/health/ready</code></td></tr>
+    <tr><td>5</td><td>Readiness levava 30 s para falhar</td><td>5 s no driver, teto de 3 s no endpoint</td></tr>
+    <tr><td>6</td><td>Banco fora → 500 com stack trace</td><td>503 com JSON enxuto (500 = bug; 503 = dependência fora)</td></tr>
+    <tr><td>7</td><td><code>add_header</code> em <code>location</code> substitui os herdados no nginx</td><td>Cabeçalhos de segurança repetidos em cada bloco</td></tr>
+    <tr><td>8</td><td>Ruleset exigia check que não existia mais</td><td>Job portão <code>build-and-test</code></td></tr>
+  </table></div>
+  <p>Também: CORS deixou de ser aberto fora de <code>Development</code>; testes unitários foram de 14 para 27.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="cab rev">
+    <h2>Perguntas prováveis</h2>
+    <p class="lead">Clique para ver a resposta curta.</p>
+  </div>
+  <div class="corpo">
+  <details><summary>Por que duas imagens?</summary><p>A API é um processo .NET; o front é arquivo estático servido por nginx. Juntar só aumentaria o tamanho.</p></details>
+  <details><summary>Por que digest e não tag?</summary><p>Tag é móvel, digest é imutável. Só o digest garante que o rollback volta ao mesmo binário.</p></details>
+  <details><summary>Liveness × readiness?</summary><p>Liveness: “está vivo?” — falhou, reinicia. Readiness: “pode receber tráfego?” — falhou, sai do balanceamento. A liveness não olha o banco para não entrar em loop de restart.</p></details>
+  <details><summary>Onde estão as senhas?</summary><p>Em Secrets de Environment do GitHub → <code>Secret</code> do Kubernetes → <code>secretKeyRef</code>. Nada no repositório; o gitleaks confere a cada PR.</p></details>
+  <details><summary>Como prova que o rollback funcionou?</summary><p><code>curl /health</code> mostrando a versão, <code>rollout history</code> e o IP do pod quebrado fora dos endpoints. Run de evidência <code>37831306544</code>.</p></details>
+  <details><summary>Como funciona o gate de produção?</summary><p>Environment <code>producao</code> com required reviewers: o job espera aprovação humana no GitHub antes de rodar e só então recebe os segredos de produção.</p></details>
+  <h3>Execuções de evidência</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Run</th><th>Workflow</th><th>Resultado</th></tr>
+    <tr><td><code>37829185017</code></td><td>CI do PR #8 (repo principal)</td><td>7 checks verdes</td></tr>
+    <tr><td><code>37826513351</code></td><td>CD em <code>main</code> (fork)</td><td>GHCR + kind + smoke test</td></tr>
+    <tr><td><code>37827570701</code></td><td>CD na tag <code>v1.1.0</code> (fork)</td><td>Cadeia completa com gate</td></tr>
+    <tr><td><code>37831306544</code></td><td>Evidência de rollback (fork)</td><td>Falha provocada e revertida</td></tr>
+  </table></div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="cab rev">
+    <h2>Demo ao vivo: copiar e rodar</h2>
+    <p class="lead">Tudo roda no GitHub Actions do fork <code>GUILHERME-LA/Encurtai</code>, comandado pelo terminal com <code>gh</code>. Comandos para <b>PowerShell</b>; cada bloco tem botão <b>Copiar</b>.</p>
+  </div>
+  <div class="corpo">
+
+  <div class="expect"><b>Pode repetir à vontade.</b> Cada bloco já começa entrando na pasta certa, limpa o que sobrou da vez anterior e calcula sozinho a próxima versão. Funciona igual no ensaio e na aula, mesmo em terminal novo — nada para editar.</div>
+
+  <div class="table-wrap"><table>
+    <tr><th>Demo</th><th>Mostra</th><th>Tempo</th></tr>
+    <tr><td>Demo 1</td><td>CI barrando um PR com teste quebrado</td><td>~3 min</td></tr>
+    <tr><td>Demo 2</td><td>Nova release (próxima versão automática): GHCR → homologação → aprovação → produção</td><td>~6 min + aprovar</td></tr>
+    <tr><td>Demo 3</td><td>Rollback pelo pipeline para <code>1.1.0</code>, sem recompilar</td><td>~4 min</td></tr>
+    <tr><td>Demo 4</td><td>Falha provocada, versão quebrada sem tráfego, reversão</td><td>~4 min</td></tr>
+  </table></div>
+  <div class="key"><b>Para ganhar tempo:</b> as demos 2, 3 e 4 rodam em paralelo. Dá para disparar a 4 logo depois da 2 e explicar enquanto rodam.</div>
+
+  <div class="demo-head"><h3>Preparação</h3><span class="tempo">uma vez, antes da aula</span></div>
+  <p>Confere login, atualiza o fork, clona (ou atualiza, se a pasta já existir) e garante a regra que trava merge com CI vermelho.</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+gh auth status
+gh auth setup-git
+gh variable list -R $R
+$pasta = "$HOME\Desktop\encurtai-demo"
+if (Test-Path $pasta) { cd $pasta; git switch main; git pull } else { cd "$HOME\Desktop"; gh repo clone $R encurtai-demo; cd $pasta }
+if (gh api "repos/$R/rulesets" --jq '.[].name' | Select-String -SimpleMatch 'main-exige-ci') { "Regra main-exige-ci: ja existe" } else {
+  $regra = '{"name":"main-exige-ci","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"rules":[{"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":false,"required_status_checks":[{"context":"build-and-test"}]}}]}'
+  $regra | gh api -X POST "repos/$R/rulesets" --input - | Out-Null
+  "Regra main-exige-ci: criada"
+}</code></pre></div>
+  <div class="expect"><b>Esperado:</b> logado como <code>GUILHERME-LA</code>, <code>CD_DEPLOY_HABILITADO  true</code> e a regra <code>main-exige-ci</code> existindo.</div>
+
+  <div class="demo-head"><h3>Demo 1: CI barrando um teste quebrado</h3><span class="tempo">~3 min</span></div>
+  <p>Fecha PRs de demo antigos, cria uma branch nova (nome com data e hora) com um teste que falha de propósito e abre o PR.</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+cd "$HOME\Desktop\encurtai-demo"
+gh pr list -R $R --state open --json headRefName --jq '.[].headRefName' | Where-Object { $_ -like 'demo-ci-*' } | ForEach-Object { gh pr close $_ -R $R --delete-branch }
+git switch main
+git pull
+$B = "demo-ci-" + (Get-Date -Format "MMdd-HHmmss")
+git switch -c $B
+$teste = @'
+using Encurtai.Api.Services;
+using Xunit;
+
+namespace Encurtai.Tests;
+
+public class DemoFalhaTests
+{
+    [Fact]
+    public void Demo_TesteQuebrado_ParaVerOCiFalhar()
+    {
+        var svc = new UrlShortenerService(new FakeCodeGenerator("abc123"), new InMemoryUrlStore());
+
+        var r = svc.Shorten("https://exemplo.com");
+
+        Assert.Equal("codigo-errado-de-proposito", r.Code);
+    }
+}
+'@
+[IO.File]::WriteAllText("$PWD\tests\Encurtai.Tests\DemoFalhaTests.cs", ($teste -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding $false))
+git add tests
+git commit -m "demo: teste quebrado de proposito"
+git push -u origin $B
+gh pr create -R $R --base main --head $B --title "Demo: CI barrando teste quebrado" --body "Teste que falha de proposito para a apresentacao."
+gh pr view $B -R $R --web
+Start-Sleep 15
+gh pr checks $B -R $R --watch</code></pre></div>
+  <div class="expect"><b>Esperado:</b> <code>Testes unitários</code> e <code>build-and-test</code> em <b>fail</b>; o resto passa. No navegador, o PR mostra o X vermelho e o merge fica bloqueado. <i>Fala:</i> “o portão <code>build-and-test</code> é o que a regra exige; vermelho não entra na main.”</div>
+  <p>Conserte e mostre o CI voltando a verde:</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+cd "$HOME\Desktop\encurtai-demo"
+$B = git branch --show-current
+git rm tests/Encurtai.Tests/DemoFalhaTests.cs
+git commit -m "demo: remove o teste quebrado"
+git push
+Start-Sleep 15
+gh pr checks $B -R $R --watch</code></pre></div>
+  <div class="expect"><b>Esperado:</b> todos os checks em <b>pass</b>. Depois feche sem merge (se esquecer, o próximo bloco 1 fecha sozinho):</div>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+cd "$HOME\Desktop\encurtai-demo"
+$B = git branch --show-current
+gh pr close $B -R $R --delete-branch
+git switch main
+git pull</code></pre></div>
+
+  <div class="demo-head"><h3>Demo 2: release, CD e aprovação</h3><span class="tempo">~6 min + aprovar</span></div>
+  <p>Descobre a última versão publicada, sobe o patch (<code>1.1.1</code> → <code>1.1.2</code> → …), cria a tag e acompanha o CD.</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+cd "$HOME\Desktop\encurtai-demo"
+git switch main
+git pull
+git fetch --tags --force
+$ultima = gh api "repos/$R/tags" --jq '.[].name' | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } | ForEach-Object { [version]$_.TrimStart('v') } | Sort-Object -Descending | Select-Object -First 1
+$V = "{0}.{1}.{2}" -f $ultima.Major, $ultima.Minor, ($ultima.Build + 1)
+"Versao anterior: $ultima  ->  nova versao: $V"
+git tag -a "v$V" -m "Release da apresentacao"
+git push origin "v$V"
+$n = 0
+do { Start-Sleep 5; $cd = gh run list -R $R --workflow CD --branch "v$V" -L 1 --json databaseId --jq '.[0].databaseId'; $n++ } until ($cd -or $n -ge 24)
+gh run view $cd -R $R --web
+gh run watch $cd -R $R</code></pre></div>
+  <div class="expect"><b>Esperado:</b> <code>Imagens</code> verde → <code>Deploy em homologacao</code> verde → <code>Deploy em producao</code> <b>Waiting</b>. No navegador: <b>Review deployments</b> → marque <code>producao</code> → <b>Approve and deploy</b>. <i>Fala:</i> “o gate é do GitHub Environment, não do script; os segredos de produção só chegam depois da aprovação.”</div>
+  <p>Quando terminar, mostre a prova nos logs e as imagens publicadas:</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+if (-not $cd) { $cd = gh run list -R $R --workflow CD --event push -L 1 --json databaseId --jq '.[0].databaseId' }
+gh run view $cd -R $R --log | Select-String '"versao":|URL curta usa|Redirect correto|no ar:' | Select-String -NotMatch 'echo'
+Start-Process "https://github.com/GUILHERME-LA?tab=packages&amp;repo_name=Encurtai"</code></pre></div>
+  <div class="expect"><b>Esperado:</b> <code>{"status":"healthy","versao":"&lt;nova versão&gt;"}</code>, a URL curta com <code>encurtai.homologacao.local</code>, <code>Redirect correto</code> e <code>no ar: X | esperada: X</code> com o mesmo número. No GHCR aparecem a versão nova, <code>1.1</code>, <code>1</code>, <code>latest</code> e <code>sha-…</code>.</div>
+
+  <div class="demo-head"><h3>Demo 3: rollback sem recompilar</h3><span class="tempo">~4 min</span></div>
+  <p>Volta para a <code>1.1.0</code> já publicada. O CD entra em modo rollback: não compila, só busca o digest e implanta.</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+$inicio = (Get-Date).ToUniversalTime().AddSeconds(-10)
+gh workflow run CD -R $R --ref main -f reimplantar_tag=1.1.0 -f ambiente=homologacao
+$n = 0
+do { Start-Sleep 5; $r0 = gh run list -R $R --workflow CD --event workflow_dispatch -L 1 --json databaseId,createdAt | ConvertFrom-Json; $n++ } until (($r0 -and ([datetime]$r0[0].createdAt).ToUniversalTime() -ge $inicio) -or $n -ge 24)
+$rb = $r0[0].databaseId
+gh run view $rb -R $R --web
+gh run watch $rb -R $R
+gh run view $rb -R $R --log | Select-String 'Modo rollback|"versao":|Redirect correto' | Select-String -NotMatch 'echo'</code></pre></div>
+  <div class="expect"><b>Esperado:</b> <code>Modo rollback: reimplantando 1.1.0 sem recompilar</code> e <code>{"status":"healthy","versao":"1.1.0"}</code>. <i>Fala:</i> “mesmo binário de antes, por digest; a versão no ar é provada pelo <code>/health</code>.”</div>
+
+  <div class="demo-head"><h3>Demo 4: falha provocada e reversão</h3><span class="tempo">~4 min</span></div>
+  <p>Implanta a versão boa, liga <code>SimularFalhaDeReadiness</code>, prova que o pod quebrado não recebe tráfego, reverte e baixa o relatório numa pasta nova com data e hora.</p>
+  <div class="cmd"><pre translate="no"><code>$R = "GUILHERME-LA/Encurtai"
+$inicio = (Get-Date).ToUniversalTime().AddSeconds(-10)
+gh workflow run "Evidencia de rollback" -R $R --ref main -f versao=1.1.0
+$n = 0
+do { Start-Sleep 5; $r0 = gh run list -R $R --workflow "Evidencia de rollback" -L 1 --json databaseId,createdAt | ConvertFrom-Json; $n++ } until (($r0 -and ([datetime]$r0[0].createdAt).ToUniversalTime() -ge $inicio) -or $n -ge 24)
+$ev = $r0[0].databaseId
+gh run view $ev -R $R --web
+gh run watch $ev -R $R
+$destino = "$HOME\Desktop\evidencia-rollback-" + (Get-Date -Format "MMdd-HHmmss")
+gh run download $ev -R $R -D $destino
+Get-Content (Get-ChildItem $destino -Recurse -Filter 0-relatorio-completo.txt).FullName</code></pre></div>
+  <div class="expect"><b>Esperado:</b> <code>rollout NAO convergiu em 9xs, como esperado</code>, o pod novo <code>Running</code> com PRONTO <code>false</code>, o IP dele <b>fora</b> dos endpoints, <code>PROVADO: nenhum pod nao-pronto entrou no balanceamento</code>, <code>versao atendendo DURANTE a falha: 1.1.0</code> e, no fim, <code>rolled back</code>. <i>Fala:</i> “quem protege o usuário é a readiness; o rollback só arruma o estado.”</div>
+
+  <div class="demo-head"><h3>Plano B</h3><span class="tempo">se algo travar</span></div>
+  <p>Abra execuções que já passaram e mostre os logs prontos:</p>
+  <div class="cmd"><pre translate="no"><code>gh run view 37831306544 -R GUILHERME-LA/Encurtai --web
+gh run view 37827570701 -R GUILHERME-LA/Encurtai --web
+gh run view 37826513351 -R GUILHERME-LA/Encurtai --web</code></pre></div>
+  <p>São, nesta ordem: a evidência de rollback, o CD na tag <code>v1.1.0</code> com o gate e o CD em <code>main</code> com o smoke test.</p>
+  </div>
+</section>
+
+</main>
+<footer class="fecho">
+  <div class="marca"><span class="palavra">CEU<i>B</i></span><span class="sub">Educação superior</span></div>
+  <p>Encurtaí, Entrega 2 · fonte: <a href="https://github.com/MarcosVogado/Encurtai">github.com/MarcosVogado/Encurtai</a> · commit <code>c8e6cac</code> (PR #8)</p>
+</footer>
+</div>
+
+<script>
+document.documentElement.classList.add('js');
+(function(){
+  /* copiar comandos */
+  document.querySelectorAll('.cmd').forEach(function(box){
+    var b=document.createElement('button');
+    b.type='button';b.className='copy';b.textContent='Copiar';
+    b.setAttribute('aria-label','Copiar comandos');b.setAttribute('aria-live','polite');
+    b.addEventListener('click',function(){
+      var txt=box.querySelector('code').textContent;
+      function feito(){b.textContent='Copiado';b.classList.add('ok');
+        setTimeout(function(){b.textContent='Copiar';b.classList.remove('ok');},1800);}
+      function reserva(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);
+        t.select();try{document.execCommand('copy');feito();}catch(e){}document.body.removeChild(t);}
+      if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(feito,reserva);}else{reserva();}
+    });
+    box.appendChild(b);
+  });
+
+  /* tabelas empilhadas no celular: cada célula recebe o nome da coluna */
+  document.querySelectorAll('table').forEach(function(t){
+    var cab=[].map.call(t.querySelectorAll('tr:first-child th'),function(th){return th.textContent;});
+    if(!cab.length)return;
+    t.classList.add('empilha');
+    t.querySelectorAll('tr').forEach(function(tr){
+      [].forEach.call(tr.querySelectorAll('td'),function(td,i){td.setAttribute('data-rotulo',cab[i]||'');});
+    });
+  });
+
+  /* menu de seções no celular */
+  var barra=document.querySelector('.barra'), botao=barra.querySelector('.abrir');
+  botao.addEventListener('click',function(){
+    var aberto=barra.classList.toggle('aberta');
+    botao.setAttribute('aria-expanded',aberto?'true':'false');
+  });
+  barra.querySelectorAll('ul a').forEach(function(a){
+    a.addEventListener('click',function(){barra.classList.remove('aberta');botao.setAttribute('aria-expanded','false');});
+  });
+
+  /* seção atual marcada na barra */
+  var links={};
+  barra.querySelectorAll('ul a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var atual=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting&&links[e.target.id]){
+          Object.keys(links).forEach(function(k){links[k].removeAttribute('aria-current');});
+          links[e.target.id].setAttribute('aria-current','true');
+        }
+      });
+    },{rootMargin:'-45% 0px -50% 0px'});
+    document.querySelectorAll('main section').forEach(function(sec){atual.observe(sec);});
+
+    /* entrada escalonada das partes de cada seção */
+    document.querySelectorAll('.corpo').forEach(function(c){
+      [].forEach.call(c.children,function(el,i){
+        if(!el.classList.contains('rev'))el.classList.add('rev');
+        el.style.setProperty('--d',Math.min(i,6)*70+'ms');
+      });
+    });
+    var entra=new IntersectionObserver(function(es){
+      es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('dentro');entra.unobserve(e.target);}});
+    },{rootMargin:'0px 0px -8% 0px'});
+    document.querySelectorAll('.rev').forEach(function(el){entra.observe(el);});
+  }else{
+    document.querySelectorAll('.rev').forEach(function(el){el.classList.add('dentro');});
+  }
+})();
+</script>
+</body>
+</html>

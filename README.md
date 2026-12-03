@@ -12,11 +12,14 @@ Redis · xUnit · Docker · Kubernetes · GitHub Actions
 
 ## O que ele faz
 
-- `POST /encurtar` → recebe `{ "url": "https://..." }` e devolve um código curto + o link.
-- `GET /{codigo}` → redireciona para a URL original.
-- `GET /health` → liveness; devolve a versão em execução.
-- `GET /health/ready` → readiness; só responde `200` se o MongoDB responder.
-- Front Blazor com um campo, um botão e o resultado.
+- **Encurta URLs:** `POST /encurtar` recebe `{ "url": "https://..." }`, valida a URL e devolve um código de seis caracteres e o link curto.
+- **Redireciona links:** `GET /{codigo}` procura o código salvo e redireciona para a URL original; códigos inexistentes retornam `404`.
+- **Interface web:** frontend Blazor com formulário para encurtar e exibição do link gerado.
+- **Persistência:** MongoDB guarda os links entre reinicializações.
+- **Cache de leitura:** Redis acelera a consulta de links; se o cache ficar indisponível, a API continua consultando o MongoDB.
+- **Health checks:** `/health` informa se o processo está ativo e sua versão; `/health/ready` confirma se a API consegue acessar o MongoDB.
+- **Observabilidade:** `/metrics` expõe métricas Prometheus; Prometheus coleta métricas e verifica os health checks via Blackbox Exporter; cAdvisor coleta CPU/memória dos contêineres e Alloy/Loki centralizam seus logs. O Grafana provisiona fontes Prometheus/Loki e dashboard.
+- **Tratamento de falhas:** indisponibilidade do MongoDB resulta em `503 Service Unavailable`.
 
 Armazenamento é **MongoDB**, com cache de leitura opcional em **Redis** (ativado
 apenas quando `ConnectionStrings__Redis` está definida; sem ele, a API fala
@@ -62,12 +65,35 @@ Pré-requisito: **Docker** com Compose.
 ```bash
 cp .env.example .env     # preencha MONGO_ROOT_PASSWORD
 docker compose up -d --build
-docker compose ps        # os quatro serviços devem ficar "healthy"
+docker compose ps        # confira o estado dos serviços
 ```
 
-- Aplicação: <http://localhost:8080> — UI, `/api/` e os links curtos, tudo no
-  mesmo endereço (o nginx encaminha).
-- API direta: <http://localhost:5080> — útil para inspecionar `/health`.
+### URLs locais
+
+As portas padrão podem ser alteradas no `.env` (`WEB_PORT`, `API_PORT`,
+`PROMETHEUS_PORT` e `GRAFANA_PORT`).
+
+| URL | Função |
+|---|---|
+| <http://localhost:8080/> | Aplicação web Blazor. Também é a entrada principal para a API e os links curtos; o nginx encaminha as requisições internamente. |
+| <http://localhost:8080/api/health> | Health da API através do nginx. |
+| <http://localhost:8080/api/health/ready> | Readiness da API através do nginx; verifica o MongoDB. |
+| <http://localhost:8080/api/metrics> | Endpoint de métricas através do proxy da API. Para o Prometheus, use `/metrics` diretamente no serviço interno `api:8080`. |
+| <http://localhost:8080/api-health> | Health da API pelo endpoint de diagnóstico do nginx. |
+| <http://localhost:5080/health> | Health direto da API, incluindo a versão em execução. |
+| <http://localhost:5080/health/ready> | Readiness direto da API; responde `200` quando o MongoDB está acessível e `503` quando não está pronto. |
+| <http://localhost:5080/metrics> | Métricas Prometheus da API. |
+| <http://localhost:9090> | Interface do Prometheus; consulte **Status → Targets** para verificar a coleta. |
+| <http://localhost:3000> | Grafana, com o Prometheus provisionado como fonte de dados e o dashboard do Encurtaí disponível. Login padrão: `admin` / `admin`; altere no `.env`. |
+
+MongoDB e Redis não publicam portas no host: ficam acessíveis apenas aos outros
+serviços pela rede interna do Compose. O Blackbox Exporter também é interno; o
+Prometheus o consulta para verificar os endpoints de health.
+
+Na interface web, o envio do formulário é feito para `POST /api/encurtar`. Para
+usar a API diretamente, envie a mesma requisição para
+`http://localhost:5080/encurtar`. Um link curto pode ser acessado pelo endereço
+retornado, por exemplo `http://localhost:8080/Ab12Cd`.
 
 ```bash
 # Encurtar
@@ -75,7 +101,7 @@ curl -s -X POST localhost:8080/api/encurtar \
   -H 'Content-Type: application/json' \
   -d '{"url":"https://ceub.br"}'
 
-# Seguir o link curto
+# Seguir o link curto (substitua <codigo> pelo código retornado)
 curl -i localhost:8080/<codigo>
 ```
 
@@ -109,7 +135,7 @@ Em `Development`, `appsettings.Development.json` já aponta para
 
 ### CI — `.github/workflows/ci.yml`
 
-A cada push na `main` e a cada Pull Request, cinco jobs em paralelo:
+A cada push na `main` e a cada Pull Request, os jobs independentes abaixo rodam em paralelo:
 
 | Job | O que faz |
 |---|---|
@@ -117,7 +143,15 @@ A cada push na `main` e a cada Pull Request, cinco jobs em paralelo:
 | `unitarios` | testes **sem** banco (`Category!=Integration`), com cobertura |
 | `integracao` | testes **com** `mongo:7` efêmero (`Category=Integration`) |
 | `segredos` | gitleaks sobre o histórico completo |
+| `sast` | CodeQL analisa o código C# e publica alertas em **Security → Code scanning** |
+| `dependencias` | auditoria NuGet de dependências diretas e transitivas; reprova se encontrar vulnerabilidades conhecidas |
 | `imagens` | compila as duas imagens Docker, sem publicar |
+| `scan-imagens` | Trivy examina SO e bibliotecas das imagens API e Web; reprova em vulnerabilidades HIGH/CRITICAL |
+
+O job `build-and-test` só fica verde quando todos esses jobs passam. O CodeQL
+precisa de `security-events: write`, já declarado no workflow. Em repositórios
+privados, a publicação dos resultados também depende de o plano do GitHub
+permitir Code Scanning.
 
 A separação entre unitários e integração usa o trait `Category=Integration` que
 já existia no código e nunca era aplicado como filtro — antes, os unitários
@@ -172,8 +206,9 @@ quebrada **não recebe uma única requisição** de usuário.
 
 ## Próximos passos (roadmap de aprendizado)
 
-Já entregues: cache de NuGet no CI, banco de verdade (MongoDB), CD para staging
-descartável e gate de aprovação manual.
+Já entregues: cache de NuGet no CI, banco de verdade (MongoDB), cache Redis,
+observabilidade local com Prometheus e Grafana, CD para staging descartável e
+gate de aprovação manual.
 
 Restam:
 
@@ -181,7 +216,7 @@ Restam:
 2. **Restore em modo travado** — os `packages.lock.json` já são gerados; falta
    exigir o lockfile no CI e no Dockerfile.
 3. **Ingress com TLS** em vez de `port-forward`, e um banco gerenciado.
-4. **Observabilidade**: métricas, tracing e alerta.
+4. **Tracing distribuído** para acompanhar requisições entre os serviços.
 5. **Rate limiting** em `POST /encurtar`, que hoje é escrita anônima e irrestrita.
 
 ---

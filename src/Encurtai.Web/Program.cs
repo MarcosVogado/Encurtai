@@ -23,9 +23,13 @@ if (string.IsNullOrWhiteSpace(apiBaseUrl))
 if (!apiBaseUrl.EndsWith('/'))
     apiBaseUrl += "/";
 
-// Aceita valor absoluto (dev: http://localhost:5080/) ou relativo ao próprio
-// origin (container: /api/, que o nginx encaminha para o serviço da API).
+// Aceita URL HTTP(S) absoluta (dev: http://localhost:5080/) ou relativa ao
+// próprio origin (container: /api/, que o nginx encaminha para a API).
+// Uri.TryCreate considera caminhos como /api/ absolutos do esquema file://;
+// por isso só aceitamos como absolutos endereços HTTP ou HTTPS.
 var baseAddress = Uri.TryCreate(apiBaseUrl, UriKind.Absolute, out var absoluta)
+                  && (absoluta.Scheme == Uri.UriSchemeHttp
+                      || absoluta.Scheme == Uri.UriSchemeHttps)
     ? absoluta
     : new Uri(new Uri(builder.HostEnvironment.BaseAddress), apiBaseUrl);
 
