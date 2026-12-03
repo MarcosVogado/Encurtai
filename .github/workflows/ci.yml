@@ -172,10 +172,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
       - uses: github/codeql-action/init@v4
         with:
           languages: csharp
-          build-mode: autobuild
+          build-mode: manual
+
+      # Compila a API e os testes que a referenciam. Construir a solução inteira
+      # aqui exige workload wasm-tools do frontend, desnecessária para o SAST C#.
+      - run: dotnet restore tests/Encurtai.Tests/Encurtai.Tests.csproj
+
+      - name: Compilar código analisado pelo CodeQL
+        run: dotnet build tests/Encurtai.Tests/Encurtai.Tests.csproj --configuration Release --no-restore
 
       - uses: github/codeql-action/analyze@v4
         with:
@@ -309,7 +322,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.nome }}
 
       - name: Trivy — vulnerabilidades da imagem
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: encurtai-${{ matrix.nome }}:${{ github.sha }}
           format: table
